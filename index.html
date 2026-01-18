@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RideShare App</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f2f2f7; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #007aff; color: white; padding: 10px; text-align: center; }
+        .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 20px 0; }
+        button { background-color: #007aff; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #0056cc; }
+        .section { display: none; margin-top: 20px; }
+        .active { display: block; }
+        .list { list-style: none; padding: 0; }
+        .list li { background: white; margin: 5px 0; padding: 10px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .form { margin: 10px 0; }
+        input, select { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 5px; text-align: center; }
+        .tab-bar { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px; box-shadow: 0 -1px 3px rgba(0,0,0,0.1); }
+        .tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; }
+        .tab.active { color: #007aff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>RideShare</h1>
+        <p>Dynamic Ride Sharing App</p>
+    </div>
+    <div class="container">
+      
+        <div id="welcome" class="section active">
+            <h2>Welcome to RideShare</h2>
+            <p>Welcome to RideShare, a dynamic ride sharing app designed to connect riders with drivers for efficient, affordable, and sustainable transportation. Our platform offers real-time ride booking, fare splitting, driver details, and optimized ride selections using advanced algorithms like Floyd-Warshall for shortest paths, job sequencing for ride scheduling, and knapsack for optimal ride choices. Explore features such as booking rides, viewing cheapest options, searching by time, and managing your profile—all in one place!</p>
+            <button onclick="showSection('home')">Go to Home</button>
+        </div>
+
+        
+        <div id="home" class="section">
+            <h2>Home</h2>
+            <div class="menu">
+                <button onclick="showSection('book')">Book a Ride</button>
+                <button onclick="showSection('rides')">All Rides</button>
+                <button onclick="showSection('cheapest')">Cheapest Rides</button>
+                <button onclick="showSection('search')">Search Ride</button>
+                <button onclick="showSection('locations')">Locations</button>
+                <button onclick="showSection('driver')">Driver Details</button>
+                <button onclick="showSection('split')">Split Fare</button>
+                <button onclick="showSection('cancel')">Cancel Ride</button>
+                <button onclick="showSection('cabs')">Available Cabs</button>
+                <button onclick="showSection('paths')">Shortest Paths</button>
+            </div>
+        </div>
+
+       
+        <div id="book" class="section">
+            <h2>Book a Ride</h2>
+            <form class="form" onsubmit="bookRide(event)">
+                <select id="pickup" required><option value="">Select Pickup</option></select>
+                <select id="drop" required><option value="">Select Drop</option></select>
+                <input type="time" id="time" required>
+                <input type="number" id="fare" placeholder="Fare" required>
+                <button type="submit">Book Now</button>
+            </form>
+        </div>
+
+        
+        <div id="rides" class="section">
+            <h2>All Rides (Time Sorted)</h2>
+            <ul id="ridesList" class="list"></ul>
+        </div>
+
+       
+        <div id="cheapest" class="section">
+            <h2>Cheapest Rides</h2>
+            <ul id="cheapestList" class="list"></ul>
+        </div>
+
+        <!-- Search Ride -->
+        <div id="search" class="section">
+            <h2>Search Ride by Time</h2>
+            <input type="number" id="searchTime" placeholder="Enter time (e.g., 930)">
+            <button onclick="searchRide()">Search</button>
+            <p id="searchResult"></p>
+        </div>
+
+        <!-- Locations -->
+        <div id="locations" class="section">
+            <h2>Ride Locations</h2>
+            <ul id="locationsList" class="list"></ul>
+        </div>
+
+        <!-- Driver Details -->
+        <div id="driver" class="section">
+            <h2>Driver Details</h2>
+            <input type="text" id="driverName" placeholder="Enter driver name">
+            <button onclick="getDriver()">Get Details</button>
+            <p id="driverResult"></p>
+        </div>
+
+        <!-- Split Fare -->
+        <div id="split" class="section">
+            <h2>Split Fare</h2>
+            <input type="number" id="totalFare" placeholder="Total Fare">
+            <input type="number" id="persons" placeholder="Number of Persons">
+            <button onclick="splitFare()">Calculate</button>
+            <p id="splitResult"></p>
+        </div>
+
+        <!-- Cancel Ride -->
+        <div id="cancel" class="section">
+            <h2>Cancel Ride</h2>
+            <input type="number" id="cancelTime" placeholder="Enter ride time">
+            <button onclick="cancelRide()">Cancel</button>
+            <p id="cancelResult"></p>
+        </div>
+
+        <!-- Available Cabs -->
+        <div id="cabs" class="section">
+            <h2>Available Cabs</h2>
+            <ul id="cabsList" class="list"></ul>
+        </div>
+
+        <!-- Shortest Paths -->
+        <div id="paths" class="section">
+            <h2>Shortest Paths (Floyd-Warshall)</h2>
+            <table id="pathsTable" border="1" style="width:100%; border-collapse:collapse;"></table>
+        </div>
+
+        <!-- Job Sequencing -->
+        <div id="jobseq" class="section">
+            <h2>Job Sequencing for Rides</h2>
+            <p id="jobseqResult"></p>
+        </div>
+
+        <!-- Knapsack Selection -->
+        <div id="knapsack" class="section">
+            <h2>Knapsack for Ride Selection</h2>
+            <input type="number" id="capacity" placeholder="Enter capacity">
+            <button onclick="runKnapsack()">Optimize</button>
+            <p id="knapsackResult"></p>
+        </div>
+
+        <!-- Profile (Updated: Added create/edit profile form) -->
+        <div id="profile" class="section">
+            <h2>Profile</h2>
+            <form class="form" onsubmit="createProfile(event)">
+                <input type="text" id="userName" placeholder="Full Name" required>
+                <input type="email" id="userEmail" placeholder="Email" required>
+                <input type="tel" id="userPhone" placeholder="Phone Number" required>
+                <button type="submit">Create/Update Profile</button>
+            </form>
+            <p id="profileResult"></p>
+        </div>
+
+        <!-- Modal for Confirmations -->
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <p id="modalText"></p>
+                <button onclick="closeModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <div class="tab-bar">
+        <div class="tab active" onclick="showSection('welcome')">Welcome</div>
+        <div class="tab" onclick="showSection('home')">Home</div>
+        <div class="tab" onclick="showSection('rides')">Rides</div>
+        <div class="tab" onclick="showSection('profile')">Profile</div>
+    </div>
+
+    <script>
+        // Simulated data structures (mirroring C code)
+        const locations = ["Rajpur Road", "ISBT", "Clock Tower", "Railway Station", "Sahastradhara"];
+        const distances = [
+            [0, 5, 3, 7, 10],
+            [5, 0, 4, 6, 12],
+            [3, 4, 0, 5, 8],
+            [7, 6, 5, 0, 9],
+            [10, 12, 8, 9, 0]
+        ];
+        let rides = [
+            { time: 930, pickup: "Rajpur Road", drop: "ISBT", fare: 200 },
+            { time: 1030, pickup: "Clock Tower", drop: "Sahastradhara", fare: 150 },
+            { time: 1230, pickup: "ISBT", drop: "Railway Station", fare: 100 },
+            { time: 1400, pickup: "Railway Station", drop: "Clock Tower", fare: 180 },
+            { time: 1600, pickup: "Sahastradhara", drop: "Rajpur Road", fare: 220 },
+            { time: 1800, pickup: "Ballupur", drop: "Premnagar", fare: 130 },
+            { time: 2000, pickup: "Premnagar", drop: "Ballupur", fare: 160 }
+        ];
+        const drivers = { "Amit": "9999999999", "Ravi": "8888888888", "Sohan": "7777777777" };
+        const cabs = [
+            { location: "Rajpur Road", capacity: 4, driver: "Amit", model: "Sedan" },
+            { location: "ISBT", capacity: 6, driver: "Ravi", model: "SUV" },
+            // Add more as needed
+        ];
+        let userProfile = null; // Global variable to store user profile
+
+        // Populate dropdowns
+        document.addEventListener('DOMContentLoaded', () => {
+            const pickupSelect = document.getElementById('pickup');
+            const dropSelect = document.getElementById('drop');
+            locations.forEach(loc => {
+                pickupSelect.innerHTML += `<option value="${loc}">${loc}</option>`;
+                dropSelect.innerHTML += `<option value="${loc}">${loc}</option>`;
+            });
+            updateDisplays();
+        });
+
+        // Navigation
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            if (id === 'welcome' || id === 'home' || id === 'rides' || id === 'profile') {
+                document.querySelector(`.tab[onclick*="showSection('${id}')"]`).classList.add('active');
+            }
+        }
+
+        // Update displays
+        function updateDisplays() {
+            // All Rides (sorted by time, but time not displayed)
+            const ridesList = document.getElementById('ridesList');
+            ridesList.innerHTML = rides.sort((a, b) => a.time - b.time).map(r => `<li>From: ${r.pickup}, To: ${r.drop}, Fare: ${r.fare}</li>`).join('');
+
+            // Cheapest Rides (priority queue simulation, time not displayed)
+            const cheapestList = document.getElementById('cheapestList');
+            cheapestList.innerHTML = [...rides].sort((a, b) => a.fare - b.fare).map(r => `<li>Fare: ${r.fare}, From: ${r.pickup}, To: ${r.drop}</li>`).join('');
+
+            // Locations (DFS simulation)
+            const locationsList = document.getElementById('locationsList');
+            locationsList.innerHTML = locations.map(loc => `<li>${loc}</li>`).join('');
+
+            // Cabs
+            const cabsList = document.getElementById('cabsList');
+            cabsList.innerHTML = cabs.map(c => `<li>Location: ${c.location}, Capacity: ${c.capacity}, Driver: ${c.driver}, Model: ${c.model}</li>`).join('');
+
+            // Shortest Paths (Floyd-Warshall simulation)
+            const pathsTable = document.getElementById('pathsTable');
+            pathsTable.innerHTML = '<tr><th>From/To</th>' + locations.map(l => `<th>${l}</th>`).join('') + '</tr>';
+            locations.forEach((from, i) => {
+                let row = `<tr><td>${from}</td>`;
+                locations.forEach((to, j) => {
+                    row += `<td>${i !== j ? distances[i][j] : '-'}</td>`;
+                });
+                row += '</tr>';
+                pathsTable.innerHTML += row;
+            });
+        }
+
+        // Book Ride
+        function bookRide(event) {
+            event.preventDefault();
+            const pickup = document.getElementById('pickup').value;
+            const drop = document.getElementById('drop').value;
+            const timeStr = document.getElementById('time').value; // e.g., "09:30"
+            const time = parseInt(timeStr.replace(':', '')); // Convert back to 930
+            const fare = parseInt(document.getElementById('fare').value);
+            const minFare = Math.min(...rides.map(r => r.fare));
+            if (fare < minFare) {
+                showModal(`Fare cannot be less than the cheapest ride fare: ${minFare}`);
+                return;
+            }
+            rides.push({ time, pickup, drop, fare });
+            updateDisplays();
+            const userName = userProfile ? userProfile.name : 'Guest';
+            showModal(`Ride booked successfully by ${userName}!`);
+        }
+
+        // Search Ride
+        function searchRide() {
+            const time = parseInt(document.getElementById('searchTime').value);
+            const found = rides.find(r => r.time === time);
+            document.getElementById('searchResult').textContent = found ? `Ride: ${found.pickup} to ${found.drop}, Fare: ${found.fare}` : 'No ride found.';
+        }
+
+        // Get Driver
+        function getDriver() {
+            const name = document.getElementById('driverName').value;
+            const phone = drivers[name];
+            document.getElementById('driverResult').textContent = phone ? `Driver: ${name}, Phone: ${phone}` : 'Driver not found.';
+        }
+
+        // Split Fare
+        function splitFare() {
+            const total = parseInt(document.getElementById('totalFare').value);
+            const persons = parseInt(document.getElementById('persons').value);
+            document.getElementById('splitResult').textContent = persons > 0 ? `Each person pays: ${Math.floor(total / persons)}` : 'Invalid number of persons.';
+        }
+
+        // Cancel Ride
+        function cancelRide() {
+            const time = parseInt(document.getElementById('cancelTime').value);
+            const index = rides.findIndex(r => r.time === time);
+            if (index !== -1) {
+                rides.splice(index, 1);
+                updateDisplays();
+                document.getElementById('cancelResult').textContent = 'Ride canceled successfully.';
+            } else {
+                document.getElementById('cancelResult').textContent = 'Ride not found.';
+            }
+        }
+
+        // Job Sequencing (simplified, time not displayed)
+        document.getElementById('jobseq').addEventListener('click', () => {
+            const sequenced = rides.sort((a, b) => b.fare - a.fare).map((r, i) => `Ride ID ${i} (Profit: ${r.fare})`).join(', ');
+            document.getElementById('jobseqResult').textContent = `Sequenced: ${sequenced}`;
+        });
+
+        // Knapsack (simplified)
+        function runKnapsack() {
+            const capacity = parseInt(document.getElementById('capacity').value);
+            let maxValue = 0;
+            rides.forEach(r => {
+                if (r.time % 100 <= capacity) maxValue += r.fare;
+            });
+            document.getElementById('knapsackResult').textContent = `Maximum value: ${maxValue}`;
+        }
+
+        // Create/Update Profile
+        function createProfile(event) {
+            event.preventDefault();
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            const phone = document.getElementById('userPhone').value;
+            userProfile = { name, email, phone }; // Store profile globally
+            document.getElementById('profileResult').textContent = `Profile created/updated: Name: ${name}, Email: ${email}, Phone: ${phone}`;
+            showModal('Profile saved successfully!');
+        }
+
+        // Modal
+        function showModal(text) {
+            document.getElementById('modalText').textContent = text;
+            document.getElementById('modal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
